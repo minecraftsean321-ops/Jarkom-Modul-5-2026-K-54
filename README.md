@@ -3529,22 +3529,12 @@ echo "iptables -t nat -S: $(iptables -t nat -S | wc -l) baris"
 | **Pen-Pen** | `iptables -t nat -S` | 4 baris | 4 baris | ✅ |
 
 #### 4.2 Bukti *Screenshot* Tiap Node
+<img width="361" height="249" alt="Screenshot 2026-11-30 at 21 04 28" src="https://github.com/user-attachments/assets/890beb08-c57b-4f42-b6eb-b698fc556780" />
+<img width="360" height="293" alt="Screenshot 2026-11-30 at 21 04 48" src="https://github.com/user-attachments/assets/f5135f6b-d584-4297-b601-d4e0438c559b" />
+<img width="361" height="322" alt="Screenshot 2026-11-30 at 21 05 23" src="https://github.com/user-attachments/assets/c9543dbf-b344-4877-a10f-294eeb4ad447" />
+<img width="360" height="325" alt="Screenshot 2026-11-30 at 21 05 00" src="https://github.com/user-attachments/assets/38f6a7ff-c936-4714-9ced-31e862bc652d" />
 
-**Tokyo3-Core:**
 
-<img src="URL_SCREENSHOT_TOKYO3_2X" width="600" alt="Tokyo3-Core: hasil pemulihan ke-1 dan ke-2">
-
-**Fuyutsuki:**
-
-<img src="URL_SCREENSHOT_FUYUTSUKI_2X" width="600" alt="Fuyutsuki: hasil pemulihan ke-1 dan ke-2">
-
-**Shigeru:**
-
-<img src="URL_SCREENSHOT_SHIGERU_2X" width="600" alt="Shigeru: hasil pemulihan ke-1 dan ke-2">
-
-**Pen-Pen:**
-
-<img src="URL_SCREENSHOT_PENPEN_2X" width="600" alt="Pen-Pen: hasil pemulihan ke-1 dan ke-2">
 
 **Analisis:** Pada seluruh node yang diuji, jumlah baris `ip route`, `iptables -S`, dan `iptables -t nat -S` antara Pemulihan 1 dan Pemulihan 2 **identik 100%** (tidak ada *rule* maupun rute yang dobel). Pada Tokyo3-Core (11 baris `filter`, 6 baris `nat`), Fuyutsuki (7 baris rute, 6 baris `nat`), dan Shigeru (5 baris rute, 10 baris `filter`), seluruh konfigurasi rute dan firewall aktif kembali secara utuh melalui skrip `/root/route.sh`.
 
