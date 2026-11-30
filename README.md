@@ -3306,7 +3306,7 @@ Hasil yang diharapkan adalah semua paket yang di-*ping* gagal untuk membuktikan 
 ping -c 3 8.8.8.8
 ping -c 3 192.238.4.74
 nc -w 2 8.8.8.8 53 </dev/null; echo "Exit code Seele (8.8.8.8:53): $?"
-nc -w 2 192.238.4.74 9000 </dev/null; echo "Exit code Lilith (9000): $?"
+nc -w 2 192.238.4.75 9000 </dev/null; echo "Exit code Lilith (9000): $?"
 ```
 
 Semua perintah *ping* harus berhasil untuk membuktikan bahwa aturan isolasi Armisael berjalan secara presisi dan tidak memengaruhi perangkat lain dalam satu subnet.
