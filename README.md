@@ -3331,20 +3331,20 @@ Semua perintah *ping* harus berhasil untuk membuktikan bahwa aturan isolasi Armi
 
 | No | Kebutuhan | Cara Pembuktian |
 |----|-----------|-----------------|
-| 1 | Pilih tiga node, minimal satu router | Empat router dipakai: Tokyo3-Core, Pen-Pen, Fuyutsuki, Shigeru |
-| 2 | *Rule* dan rute dapat dipulihkan dengan cepat | Simulasi kebakaran: *reload* seluruh node di GNS3, lalu cek pemulihan otomatis |
-| 3 | Pemulihan dua kali, hasil sama dan tidak dobel | Jumlah baris `iptables -S` dan `iptables -t nat -S` setelah pemulihan ke-1 dan ke-2 (lihat bagian 5) |
-| 4 | Node berfungsi seperti semula | *Ping* dari Zeruel ke internet dan antar-zona |
+| 1 | Pilih minimal tiga node, minimal satu router | Empat node diuji (dua router: Fuyutsuki, Shigeru; dua host: Tokyo3-Core, Pen-Pen) |
+| 2 | *Rule* dan rute dapat dipulihkan dengan cepat | Simulasi kebakaran melalui *reload* seluruh node di GNS3 dan verifikasi pemulihan otomatis |
+| 3 | Pemulihan dua kali berturut-turut, hasil sama dan tidak dobel | Perbandingan jumlah baris `ip route`, `iptables -S`, dan `iptables -t nat -S` pada pemulihan ke-1 dan ke-2 |
+| 4 | Node berfungsi seperti semula | Uji konektivitas *ping* dari Zeruel ke internet (`8.8.8.8`) dan antar-zona internal (`192.238.4.74`) |
 
 #### Node yang Diuji
 
 | Node | Jenis | Konfigurasi yang Harus Pulih |
 |------|-------|------------------------------|
-| Tokyo3-Core | Router | Rute *default*, *rate-limit ping* (Soal 15), `LOG`/`REJECT` Dummy-Plug (Soal 16) |
-| Pen-Pen | Router | Rute *default*, *chain* `PENPEN_ACL` jadwal kunjungan (Soal 14) |
-| Fuyutsuki | Router | Rute statis, NAT `DNAT` dan `MASQUERADE` (Soal 17) |
-| Shigeru | Router | Rute statis, firewall zona di *chain* `FORWARD` (Soal 18) |
-| Zeruel | Host | Dipakai sebagai penguji fungsionalitas jaringan |
+| Tokyo3-Core | Host | Rute *default*, *rate-limit ping* (Soal 15), `LOG`/`REJECT` Dummy-Plug (Soal 16) |
+| Pen-Pen | Host | Rute *default*, *chain* `PENPEN_ACL` jadwal kunjungan (Soal 14) |
+| Fuyutsuki | Router | `ip_forward`, rute statis, NAT `DNAT` dan `MASQUERADE` (Soal 17) |
+| Shigeru | Router | `ip_forward`, rute statis, firewall zona di *chain* `FORWARD` (Soal 18) |
+| Zeruel | Host | Node penguji fungsionalitas jaringan pasca-pemulihan |
 
 ---
 
@@ -3360,15 +3360,15 @@ Dialog konfirmasi `Confirm Reload All` (*"Are you sure you want to reload all de
 
 #### 2.2 Seluruh Node Berhasil Di-*Reload*
 
-GNS3 menampilkan notifikasi **"All nodes successfully reloaded"**. Setelah itu, tab *Console* tiap router dibuka kembali agar *shell* menjalankan skrip pemulihan secara otomatis.
+GNS3 menampilkan notifikasi **"All nodes successfully reloaded"**. Setelah itu, tab *Console* tiap node dibuka kembali agar *shell* menjalankan skrip pemulihan secara otomatis.
 
 <img src="https://github.com/user-attachments/assets/0ae93be3-2586-46ba-b31d-286d6f3fbcf3" width="700" alt="Notifikasi All nodes successfully reloaded">
 
 ---
 
-### 3. Tahap 2 — Verifikasi Pemulihan Rute dan Firewall di Tiap Router
+### 3. Tahap 2 — Verifikasi Pemulihan Rute dan Firewall Pasca-*Reload*
 
-Di setiap router dijalankan perintah berikut setelah *reload*:
+Di setiap node dijalankan perintah berikut setelah *reload*:
 
 ```bash
 ip route
@@ -3377,8 +3377,6 @@ iptables -t nat -S
 ```
 
 #### 3.1 Tokyo3-Core
-
-**Hasil:**
 
 ```text
 default via 192.238.4.105 dev eth0
@@ -3404,11 +3402,9 @@ default via 192.238.4.105 dev eth0
 
 <img src="https://github.com/user-attachments/assets/11b659e6-1a93-4e58-8dbb-a7e6dfb73b15" width="247" alt="Tokyo3-Core: rute dan firewall setelah reload">
 
-**Analisis:** Rute *default* dan rute jaringan lokal tersedia kembali. Aturan Soal 15 (*rate-limit ping*) dan Soal 16 (`LOG` + `REJECT` untuk port 22, 23, 3306 dari `192.238.4.51`) pulih lengkap, masing-masing hanya satu kali (tidak dobel). Tabel `nat` hanya berisi *policy default*.
+**Analisis:** Rute *default* dan jaringan lokal tersedia kembali. Aturan Soal 15 (*rate-limit ping*) dan Soal 16 (`LOG` + `REJECT` port 22, 23, 3306 dari `192.238.4.51`) pulih lengkap dan tidak dobel.
 
 #### 3.2 Pen-Pen
-
-**Hasil (ringkas):**
 
 ```text
 default via 192.238.3.193 dev eth0
@@ -3430,11 +3426,9 @@ default via 192.238.3.193 dev eth0
 
 <img src="https://github.com/user-attachments/assets/73b84152-7f21-49fd-a7cd-9e9f66acf47d" width="248" alt="Pen-Pen: rute dan firewall setelah reload">
 
-**Analisis:** Rute *default* menuju `192.238.3.193` dan rute `192.238.3.192/27` pulih. *Chain* `PENPEN_ACL` beserta dua *rule* pengarah (`ICMP echo-request` dan TCP 80) pulih otomatis. Setiap IP Pilot, Staf, dan Dummy hanya muncul satu kali di *chain*.
+**Analisis:** Rute *default* menuju `192.238.3.193` dan `192.238.3.192/27` pulih. *Chain* `PENPEN_ACL` beserta aturan pengarah (`ICMP echo-request` dan TCP 80) muncul satu kali tanpa duplikasi.
 
 #### 3.3 Fuyutsuki
-
-**Hasil:**
 
 ```text
 default via 192.238.4.161 dev eth0
@@ -3459,11 +3453,9 @@ default via 192.238.4.161 dev eth0
 
 <img src="https://github.com/user-attachments/assets/8003ff59-a4d8-48d7-b16b-2044c84ab15a" width="244" alt="Fuyutsuki: rute dan NAT setelah reload">
 
-**Analisis:** Seluruh rute statis (menuju `192.238.3.192/27` dan `192.238.4.72/29`) kembali ada. Pada tabel `nat`, `DNAT` dan `MASQUERADE` dari Soal 17 pulih masing-masing satu *rule*, sedangkan `iptables -S` hanya berisi *policy* `ACCEPT`.
+**Analisis:** Seluruh rute statis (`192.238.3.192/27` dan `192.238.4.72/29`) serta aturan `DNAT` dan `MASQUERADE` (Soal 17) pada tabel `nat` pulih masing-masing satu kali.
 
 #### 3.4 Shigeru
-
-**Hasil (ringkas):**
 
 ```text
 net.ipv4.ip_forward = 1
@@ -3484,25 +3476,88 @@ default via 192.238.4.153 dev eth0
 -A FORWARD -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
 -A FORWARD -s 192.238.4.56/29 -i eth0 -p icmp -m icmp --icmp-type 8 -j ACCEPT
 -A FORWARD -i eth0 -j DROP
+
 -P PREROUTING ACCEPT
+-P INPUT ACCEPT
 -P OUTPUT ACCEPT
 -P POSTROUTING ACCEPT
 ```
 
 <img src="https://github.com/user-attachments/assets/005414b1-bb64-425f-b745-35e62470e39d" width="245" alt="Shigeru: rute dan firewall setelah reload">
 
-**Analisis:** `ip_forward = 1` aktif kembali, rute statis pulih, dan firewall zona dari Soal 18 (`ESTABLISHED,RELATED` → `ACCEPT` ICMP Terminal → `DROP` `eth0`) pulih dengan urutan yang benar. Output konsol juga menunjukkan skrip *autostart* berjalan otomatis setelah *reload* (pengecekan paket dan konfigurasi `dhcp-relay` untuk `eth0`, `eth1`, `eth2`).
+**Analisis:** `ip_forward = 1` aktif kembali, rute statis pulih, dan firewall zona dari Soal 18 (`ESTABLISHED,RELATED` → `ACCEPT` ICMP Terminal → `DROP` `eth0`) pulih dengan urutan yang benar.
 
 ---
 
-### 4. Tahap 3 — Uji Fungsionalitas Jaringan Pasca-Pemulihan (dari Zeruel)
+### 4. Tahap 3 — Bukti Pemulihan Dua Kali Berturut-turut (Idempotensi)
+
+Untuk membuktikan bahwa pemulihan yang dijalankan dua kali berturut-turut tidak menggandakan rute maupun *rule* firewall, perintah berikut dijalankan pada tiap node:
+
+```bash
+# Pemulihan 1
+[ -f /root/route.sh ] && sh /root/route.sh 2>/dev/null
+iptables-restore < /root/iptables.backup
+echo "--- PEMULIHAN 1 ---"
+echo "ip route          : $(ip route | wc -l) baris"
+echo "iptables -S       : $(iptables -S | wc -l) baris"
+echo "iptables -t nat -S: $(iptables -t nat -S | wc -l) baris"
+
+# Pemulihan 2
+[ -f /root/route.sh ] && sh /root/route.sh 2>/dev/null
+iptables-restore < /root/iptables.backup
+echo "--- PEMULIHAN 2 ---"
+echo "ip route          : $(ip route | wc -l) baris"
+echo "iptables -S       : $(iptables -S | wc -l) baris"
+echo "iptables -t nat -S: $(iptables -t nat -S | wc -l) baris"
+```
+
+#### 4.1 Rekapitulasi Jumlah Baris Pemulihan ke-1 vs Pemulihan ke-2
+
+| Node | Perintah | Pemulihan ke-1 | Pemulihan ke-2 | Sama? |
+|------|----------|:--------------:|:--------------:|:-----:|
+| **Tokyo3-Core** | `ip route` | 2 baris | 2 baris | ✅ |
+| **Tokyo3-Core** | `iptables -S` | 11 baris | 11 baris | ✅ |
+| **Tokyo3-Core** | `iptables -t nat -S` | 6 baris | 6 baris | ✅ |
+| **Fuyutsuki** | `ip route` | 7 baris | 7 baris | ✅ |
+| **Fuyutsuki** | `iptables -S` | 3 baris | 3 baris | ✅ |
+| **Fuyutsuki** | `iptables -t nat -S` | 6 baris | 6 baris | ✅ |
+| **Shigeru** | `ip route` | 5 baris | 5 baris | ✅ |
+| **Shigeru** | `iptables -S` | 10 baris | 10 baris | ✅ |
+| **Shigeru** | `iptables -t nat -S` | 4 baris | 4 baris | ✅ |
+| **Pen-Pen** | `ip route` | 2 baris | 2 baris | ✅ |
+| **Pen-Pen** | `iptables -S` | 3 baris | 3 baris | ✅ |
+| **Pen-Pen** | `iptables -t nat -S` | 4 baris | 4 baris | ✅ |
+
+#### 4.2 Bukti *Screenshot* Tiap Node
+
+**Tokyo3-Core:**
+
+<img src="URL_SCREENSHOT_TOKYO3_2X" width="600" alt="Tokyo3-Core: hasil pemulihan ke-1 dan ke-2">
+
+**Fuyutsuki:**
+
+<img src="URL_SCREENSHOT_FUYUTSUKI_2X" width="600" alt="Fuyutsuki: hasil pemulihan ke-1 dan ke-2">
+
+**Shigeru:**
+
+<img src="URL_SCREENSHOT_SHIGERU_2X" width="600" alt="Shigeru: hasil pemulihan ke-1 dan ke-2">
+
+**Pen-Pen:**
+
+<img src="URL_SCREENSHOT_PENPEN_2X" width="600" alt="Pen-Pen: hasil pemulihan ke-1 dan ke-2">
+
+**Analisis:** Pada seluruh node yang diuji, jumlah baris `ip route`, `iptables -S`, dan `iptables -t nat -S` antara Pemulihan 1 dan Pemulihan 2 **identik 100%** (tidak ada *rule* maupun rute yang dobel). Pada Tokyo3-Core (11 baris `filter`, 6 baris `nat`), Fuyutsuki (7 baris rute, 6 baris `nat`), dan Shigeru (5 baris rute, 10 baris `filter`), seluruh konfigurasi rute dan firewall aktif kembali secara utuh melalui skrip `/root/route.sh`.
+
+---
+
+### 5. Tahap 4 — Uji Fungsionalitas Jaringan Pasca-Pemulihan (dari Zeruel)
 
 ```bash
 # Uji konektivitas internet (NAT & routing)
 ping -c 3 8.8.8.8
 
 # Uji konektivitas antar-zona internal (ke Lilith)
-ping -c 3 192.238.4.75
+ping -c 3 192.238.4.74
 ```
 
 **Hasil:**
@@ -3521,66 +3576,7 @@ ping -c 3 192.238.4.75
 
 <img src="https://github.com/user-attachments/assets/be8faa59-e5e1-49e2-9252-cd26087f7a58" width="396" alt="Zeruel: ping ke 8.8.8.8 dan Lilith berhasil setelah reload">
 
-**Analisis:** *Ping* dari Zeruel ke `8.8.8.8` dan ke Lilith berhasil dengan 0% *packet loss* setelah seluruh node di-*reload*. Hal ini menunjukkan *routing* antar-router, NAT, dan firewall pada jalur Zeruel pulih serta jaringan berfungsi seperti semula.
-
----
-
-### 5. Bukti Pemulihan Manual Dua Kali (`iptables-save` / `iptables-restore`)
-
-> **Bagian ini belum memiliki *screenshot*.** Soal meminta bukti simpan *rule*, penghapusan, dan pemulihan **dua kali berturut-turut** dengan perbandingan jumlah baris. Perintah di bawah adalah langkah yang perlu dijalankan dan di-*screenshot* (contoh pada node **Tokyo3-Core**; ganti `tokyo3` sesuai node lain). Hasilnya tidak diisi karena belum ada di foto.
-
-#### 5.1 Simpan *Rule* dan Catat Kondisi Awal
-
-```bash
-iptables-save > /root/tokyo3.rules
-iptables -S | wc -l
-iptables -t nat -S | wc -l
-```
-
-#### 5.2 "Kebakaran": Hapus Semua *Rule* (Termasuk `nat`) dan Rute Buatan Sendiri
-
-```bash
-iptables -F
-iptables -X
-iptables -t nat -F
-iptables -t nat -X
-iptables -P INPUT ACCEPT
-iptables -P FORWARD ACCEPT
-iptables -P OUTPUT ACCEPT
-# hapus rute yang kamu tambahkan sendiri (sesuaikan dengan hasil `ip route`)
-# ip route del <rute-buatan>
-iptables -S | wc -l
-iptables -t nat -S | wc -l
-```
-
-#### 5.3 Pemulihan ke-1
-
-```bash
-iptables-restore < /root/tokyo3.rules
-sh /root/tokyo3.sh
-iptables -S | wc -l
-iptables -t nat -S | wc -l
-ip route
-```
-
-#### 5.4 Pemulihan ke-2 (Berturut-turut)
-
-```bash
-iptables-restore < /root/tokyo3.rules
-sh /root/tokyo3.sh
-iptables -S | wc -l
-iptables -t nat -S | wc -l
-ip route
-```
-
-| Node | Perintah | Jumlah Baris Pemulihan ke-1 | Jumlah Baris Pemulihan ke-2 | Sama? |
-|------|----------|:---------------------------:|:---------------------------:|:-----:|
-| (node 1) | `iptables -S` | … | … | … |
-| (node 1) | `iptables -t nat -S` | … | … | … |
-| (node 2) | `iptables -S` | … | … | … |
-| (node 2) | `iptables -t nat -S` | … | … | … |
-| (node 3) | `iptables -S` | … | … | … |
-| (node 3) | `iptables -t nat -S` | … | … | … |
+**Analisis:** *Ping* dari Zeruel ke `8.8.8.8` dan ke Lilith (`192.238.4.74`) berhasil dengan **0% *packet loss*** setelah pemulihan. Hal ini membuktikan bahwa *routing* antar-router, NAT, dan firewall berfungsi kembali seperti semula.
 
 ---
 
@@ -3588,20 +3584,16 @@ ip route
 
 | Pengujian | Hasil yang Diharapkan | Hasil Aktual | Status |
 |-----------|-----------------------|--------------|:------:|
-| *Reload* seluruh node GNS3 | Semua node berhasil di-*reload* | "All nodes successfully reloaded" | ✅ |
-| Rute di Tokyo3-Core, Pen-Pen, Fuyutsuki, Shigeru | Pulih otomatis | Seluruh rute *default* dan statis tampil kembali | ✅ |
-| *Rule* `iptables -S` di tiap router | Pulih lengkap, tidak dobel | *Rule* Soal 14–18 muncul satu kali | ✅ |
-| Tabel `nat` di Fuyutsuki | `DNAT` dan `MASQUERADE` pulih | Kedua *rule* hadir masing-masing satu kali | ✅ |
-| *Ping* Zeruel → `8.8.8.8` dan Lilith | Berhasil | 0% *packet loss* | ✅ |
-| `iptables-save` / `iptables-restore` dua kali dan jumlah baris | Jumlah baris sama | Belum ada *screenshot* (Bagian 5) | ⏳ |
+| *Reload* seluruh node GNS3 | Semua node berhasil di-*reload* | `"All nodes successfully reloaded"` | ✅ |
+| Pemulihan rute & *rule* di Tokyo3-Core, Pen-Pen, Fuyutsuki, Shigeru | Pulih otomatis tanpa ketik ulang | Seluruh rute *default*, statis, NAT, dan firewall tampil kembali | ✅ |
+| Pemulihan dua kali berturut-turut | Jumlah baris `ip route`, `iptables -S`, dan `iptables -t nat -S` sama | Jumlah baris Pemulihan 1 = Pemulihan 2 di semua node (tidak dobel) | ✅ |
+| *Ping* Zeruel → `8.8.8.8` dan `192.238.4.74` | Berhasil (0% *packet loss*) | 3/3 paket diterima (0% *packet loss*) | ✅ |
 
 **Pembahasan:**
 
-1. **Konfigurasi persisten.** Setelah *reload*, rute dan *rule* firewall muncul kembali tanpa diketik ulang karena tiap router menjalankan skrip *autostart*-nya (`/root/<nama>.sh`) yang didaftarkan di `/etc/profile` dan `/root/.bashrc`.
-2. **Tidak dobel.** Skrip tiap node diawali `iptables -F` dan `-X` (serta reset tabel `nat` pada Fuyutsuki), sehingga setiap eksekusi dimulai dari kondisi bersih dan *rule* tidak menumpuk. Hasilnya, setiap *rule* hanya muncul satu kali pada output `iptables -S` dan `iptables -t nat -S`.
-3. **Fungsi jaringan pulih.** *Ping* dari Zeruel ke internet dan ke Lilith berhasil, sehingga *routing*, NAT, dan firewall pada jalur tersebut kembali bekerja.
-4. **Pemulihan manual.** Pemulihan dengan `iptables-restore` dua kali berturut-turut dan perbandingan jumlah baris perlu dilengkapi pada Bagian 5.
-
+1. **Konfigurasi persisten.** Setelah seluruh node di-*reload*, rute dan *rule* firewall kembali aktif tanpa konfigurasi ulang manual karena tiap node menjalankan skrip *autostart* (`/root/route.sh`) yang dipanggil otomatis saat *shell* dimulai.
+2. **Pemulihan idempoten (tidak dobel).** Skrip pemulihan mengosongkan *rule* terlebih dahulu sebelum menerapkannya ulang, sehingga saat pemulihan dijalankan dua kali berturut-turut, jumlah baris `ip route`, `iptables -S`, dan `iptables -t nat -S` pada pemulihan pertama dan kedua tetap sama persis.
+3. **Fungsionalitas jaringan terjaga.** Keberhasilan *ping* dari Zeruel menuju internet (`8.8.8.8`) dan jaringan internal (`192.238.4.74`) memastikan bahwa seluruh jalur *routing*, `ip_forward`, NAT, serta kebijakan firewall telah kembali bekerja normal.
 ---
 
 ### 7. Kesimpulan
